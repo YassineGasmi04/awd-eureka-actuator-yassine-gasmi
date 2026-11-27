@@ -46,6 +46,9 @@ backend/
    python -m app.main
    ```
 
+Raccourcis Windows (dossier `outils-windows/` à côté de `backend/`) : `1-installer-meeting.bat`,
+`2-installer-notification.bat`, puis `meeting-8083.bat`, `meeting-8093.bat`, `notification-8084.bat`, `notification-8094.bat`.
+
 ## Atelier 1 – Eureka
 
 ### Ce qui a été fait
@@ -63,14 +66,16 @@ backend/
 | Service | Deuxième instance |
 |---|---|
 | Candidat | IntelliJ : *Run → Edit Configurations* → dupliquer `CandidatApplication` (*Copy Configuration*) → *Modify options → Add VM options* : `-Dserver.port=8091` |
-| Meeting | `$env:PORT=8093; npm start` (dans un 2ᵉ terminal) |
-| Notification | `$env:PORT=8094; python -m app.main` (dans un 2ᵉ terminal, venv activé) |
+| Meeting | `$env:PORT=8093; npm start` (dans un 2ᵉ terminal) ou double-clic sur `outils-windows/meeting-8093.bat` |
+| Notification | `$env:PORT=8094; python -m app.main` (dans un 2ᵉ terminal, venv activé) ou double-clic sur `outils-windows/notification-8094.bat` |
 
 Candidat utilise une base H2 en mémoire : chaque instance a ses propres données.
 
 ### Vérification
 - Dashboard : http://localhost:8761 → CANDIDAT, JOB, CANDIDATURE, MEETING et NOTIFICATION visibles,
-  avec 2 instances pour MEETING et NOTIFICATION.
+  avec 2 instances pour MEETING (`meeting:8083`, `meeting:8093`) et NOTIFICATION (`notification:8084`, `notification:8094`).
+- Registre : http://localhost:8761/eureka/apps/NOTIFICATION → pour chaque instance,
+  `healthCheckUrl` = `http://localhost:808x/health` et `statusPageUrl` = `http://localhost:808x/info`.
 - Les endpoints hello répondent toujours :
   - http://localhost:8083/api/meetings/hello
   - http://localhost:8084/api/notifications/hello
@@ -108,6 +113,7 @@ Le lien de chaque instance dans le dashboard ouvre `/info`.
 | http://localhost:8081/actuator/health | `UP` avec `candidatData` (nombre de candidats et d'adresses) |
 | http://localhost:8081/actuator/info | `{"app":{"name":"candidat","version":"1.0.0",...}}` |
 | http://localhost:8081/actuator/metrics/jvm.memory.used | mémoire utilisée par la JVM |
+| http://localhost:8081/actuator/loggers/com.awd.candidat | niveau de log du package (modifiable à chaud, voir plus bas) |
 | http://localhost:8083/health, http://localhost:8083/info | santé et infos de Meeting |
 | http://localhost:8084/health, http://localhost:8084/info | santé et infos de Notification |
 | http://localhost:8761/eureka/apps/NOTIFICATION | `healthCheckUrl` et `statusPageUrl` de chaque instance |
@@ -118,10 +124,23 @@ Le lien de chaque instance dans le dashboard ouvre `/info`.
 3. Dashboard Eureka → **JOB** passe **DOWN** (grâce à `eureka.client.healthcheck.enabled=true`).
 4. Redémarrer MySQL → Job repasse **UP** (après le prochain heartbeat, ≈ 30 s).
 
-![Job DOWN dans /actuator/health](captures/job-health-down.png)
+Résultat obtenu (MySQL arrêté) – `GET http://localhost:8082/actuator/health` → **HTTP 503** :
+```json
+{"status":"DOWN","components":{"db":{"status":"DOWN","details":{"error":"org.springframework.jdbc.CannotGetJdbcConnectionException: Failed to obtain JDBC Connection"}},"discoveryComposite":{"status":"UP"},"diskSpace":{"status":"UP"},"ping":{"status":"UP"},"refreshScope":{"status":"UP"}}}
+```
+Dashboard Eureka pendant la panne : **JOB DOWN**, alors que les autres services restent UP
+(on voit aussi les 2 instances de MEETING et de NOTIFICATION) :
+
 ![JOB DOWN dans Eureka](captures/eureka-job-down.png)
 
+Après le redémarrage de MySQL, `/actuator/health` de Job renvoie de nouveau `"db":{"status":"UP","details":{"database":"MySQL"}}`
+et JOB repasse **UP** dans Eureka au heartbeat suivant.
+
+Remarque : le message rouge « EMERGENCY! EUREKA MAY BE INCORRECTLY CLAIMING INSTANCES ARE UP… » est normal
+en local : c'est le mode d'auto-préservation d'Eureka (peu de renouvellements par rapport au seuil attendu).
+
 ### Changer le niveau des logs sans redémarrer (`/actuator/loggers`)
+Testé sur Candidat : `effectiveLevel` passe de **INFO** à **DEBUG** (réponse 204), puis revient à **INFO**, sans redémarrage.
 ```powershell
 # Lire le niveau actuel
 curl.exe http://localhost:8081/actuator/loggers/com.awd.candidat
@@ -132,16 +151,19 @@ curl.exe -X POST http://localhost:8081/actuator/loggers/com.awd.candidat -H "Con
 ```
 
 ### Question sur `/actuator/metrics`
-Appeler plusieurs fois http://localhost:8081/api/candidates, puis ouvrir
+Scénario exécuté sur Candidat : 1 création (`POST /mic1/candidates` → 201), 5 appels à la liste
+(`GET /mic1/candidates` → 200), 1 appel à un candidat inexistant (`GET /mic1/candidates/999` → 404),
+en plus des appels à Swagger et à Actuator. Puis lecture de
 http://localhost:8081/actuator/metrics/http.server.requests.
 
-| Question | Où lire la réponse | Réponse |
-|---|---|---|
-| Nombre de requêtes HTTP traitées | mesure `COUNT` de `http.server.requests` | _À compléter avec votre valeur_ |
-| Durée de la requête la plus lente | mesure `MAX` (en secondes) | _À compléter avec votre valeur_ |
-| `/actuator/metrics/http.server.requests?tag=status:200` | même métrique, filtrée sur les réponses 200 | Seules les requêtes réussies (code 200) sont comptées : `COUNT` est donc inférieur ou égal au total si certaines requêtes ont échoué (404, 400…) |
+| Question | Réponse (mesurée le 27/11/2026) |
+|---|---|
+| Combien de requêtes HTTP Candidat a-t-il traitées (mesure `COUNT`) ? | **31 requêtes** (toutes URI confondues : API, Swagger, Actuator), dont **6** sur `/mic1/candidates` (`?tag=uri:/mic1/candidates`) |
+| Durée de la requête la plus lente (mesure `MAX`) ? | **0,268 s** (≈ 268 ms, la première requête, plus lente car la JVM « chauffe ») ; sur `/mic1/candidates` seul : **0,099 s** |
+| Que donne `?tag=status:200` ? | La même métrique **filtrée sur les réponses 200** : **COUNT = 20**. Les autres requêtes ne sont pas comptées : la création (201), le candidat inexistant (404) et les redirections de Swagger (302). Les tags disponibles (`status`, `uri`, `method`, `outcome`…) permettent ce filtrage. |
 
-![Métrique http.server.requests](captures/metrics-http-requests.png)
+Remarque : les valeurs changent à chaque exécution (elles dépendent du nombre d'appels et de la machine).
+
 
 ## Tests automatiques
 | Service | Commande |
