@@ -1,0 +1,11 @@
+# Fichiers generes ou locaux : ne pas les pousser sur GitHub
+target/
+.idea/
+*.iml
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
