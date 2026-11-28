@@ -14,7 +14,11 @@ import java.util.List;
 public class OpenApiConfig {
 
     @Bean
-    public OpenAPI candidatOpenApi(@Value("${server.port:8081}") String port) {
+    public OpenAPI candidatOpenApi(@Value("${server.servlet.context-path:}") String contextPath) {
+        // URL RELATIVE ("/candidat") : le bouton "Try it out" marche aussi bien en direct
+        // (http://localhost:8081/candidat/...) que depuis le Swagger unifie de la Gateway
+        // (http://localhost:9000/candidat/...), car la route de la Gateway garde le meme chemin.
+        String url = contextPath.isEmpty() ? "/" : contextPath;
         return new OpenAPI()
                 .info(new Info()
                         .title("Candidat Microservice API")
@@ -22,6 +26,6 @@ public class OpenApiConfig {
                         .description("REST API to manage candidates and their addresses " +
                                 "(one-to-one relationship: each candidate has at most one address).")
                         .contact(new Contact().name("Badia Abouhdid")))
-                .servers(List.of(new Server().url("http://localhost:" + port).description("Local")));
+                .servers(List.of(new Server().url(url).description("Service Candidat (direct ou via la Gateway)")));
     }
 }

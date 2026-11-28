@@ -1,0 +1,430 @@
+{
+  "info": {
+    "_postman_id": "36dc0493-e7c3-4cb9-8f10-405fa05512a6",
+    "name": "Atelier API Gateway",
+    "description": "Atelier n°6 AWD - Yassine Gasmi. Toutes les requêtes passent par l'API Gateway (http://localhost:9000), qui route vers les microservices via Eureka (lb://candidat, lb://job).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "candidatId",
+      "value": "1"
+    },
+    {
+      "key": "jobId",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Candidat (via Gateway)",
+      "item": [
+        {
+          "name": "Créer un candidat",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// email different a chaque execution (sinon 409 : email deja utilise)",
+                  "pm.variables.set(\"email\", \"yassine.gasmi.\" + Date.now() + \"@example.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.test(\"Le candidat a un id\", () => pm.expect(c.id).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"candidatId\", c.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/candidat/api/candidates",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "api",
+                "candidates"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstname\": \"Yassine\",\n  \"lastname\": \"Gasmi\",\n  \"email\": \"{{email}}\",\n  \"address\": {\n    \"street\": \"Avenue Habib Bourguiba\",\n    \"houseNumber\": \"12\",\n    \"zipCode\": \"1001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les candidats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse = tableau\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/candidat/api/candidates",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "api",
+                "candidates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Récupérer un candidat par id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bon candidat\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"candidatId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/candidat/api/candidates/{{candidatId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "api",
+                "candidates",
+                "{{candidatId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Ajouter un job aux favoris",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Message de confirmation\", () => pm.expect(pm.response.text()).to.include(\"favorite\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/candidat/api/candidates/{{candidatId}}/favorite-jobs/{{jobId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "api",
+                "candidates",
+                "{{candidatId}}",
+                "favorite-jobs",
+                "{{jobId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les jobs favoris",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Au moins un favori\", () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/candidat/api/candidates/{{candidatId}}/favorite-jobs",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "api",
+                "candidates",
+                "{{candidatId}}",
+                "favorite-jobs"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Job (via Gateway)",
+      "item": [
+        {
+          "name": "Lister les jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Réponse = tableau\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/jobs/api/jobs",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "api",
+                "jobs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Récupérer un job par id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bon job\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"jobId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/jobs/api/jobs/{{jobId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "api",
+                "jobs",
+                "{{jobId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lister les catégories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/jobs/api/categories",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Documentation (via Gateway)",
+      "item": [
+        {
+          "name": "OpenAPI Candidat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Titre\", () => pm.expect(pm.response.json().info.title).to.include(\"Candidat\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/candidat/v3/api-docs",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "candidat",
+                "v3",
+                "api-docs"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "OpenAPI Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Titre\", () => pm.expect(pm.response.json().info.title).to.include(\"Job\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/jobs/v3/api-docs",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "jobs",
+                "v3",
+                "api-docs"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

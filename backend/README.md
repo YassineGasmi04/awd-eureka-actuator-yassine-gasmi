@@ -151,18 +151,20 @@ curl.exe -X POST http://localhost:8081/actuator/loggers/com.awd.candidat -H "Con
 ```
 
 ### Question sur `/actuator/metrics`
-Scénario exécuté sur Candidat : 1 création (`POST /mic1/candidates` → 201), 5 appels à la liste
-(`GET /mic1/candidates` → 200), 1 appel à un candidat inexistant (`GET /mic1/candidates/999` → 404),
+Scénario exécuté sur Candidat : 1 création (`POST /api/candidates` → 201), 5 appels à la liste
+(`GET /api/candidates` → 200), 1 appel à un candidat inexistant (`GET /api/candidates/999` → 404),
 en plus des appels à Swagger et à Actuator. Puis lecture de
 http://localhost:8081/actuator/metrics/http.server.requests.
 
 | Question | Réponse (mesurée le 27/11/2026) |
 |---|---|
-| Combien de requêtes HTTP Candidat a-t-il traitées (mesure `COUNT`) ? | **31 requêtes** (toutes URI confondues : API, Swagger, Actuator), dont **6** sur `/mic1/candidates` (`?tag=uri:/mic1/candidates`) |
-| Durée de la requête la plus lente (mesure `MAX`) ? | **0,268 s** (≈ 268 ms, la première requête, plus lente car la JVM « chauffe ») ; sur `/mic1/candidates` seul : **0,099 s** |
+| Combien de requêtes HTTP Candidat a-t-il traitées (mesure `COUNT`) ? | **31 requêtes** (toutes URI confondues : API, Swagger, Actuator), dont **6** sur `/api/candidates` (`?tag=uri:/api/candidates`) |
+| Durée de la requête la plus lente (mesure `MAX`) ? | **0,268 s** (≈ 268 ms, la première requête, plus lente car la JVM « chauffe ») ; sur `/api/candidates` seul : **0,099 s** |
 | Que donne `?tag=status:200` ? | La même métrique **filtrée sur les réponses 200** : **COUNT = 20**. Les autres requêtes ne sont pas comptées : la création (201), le candidat inexistant (404) et les redirections de Swagger (302). Les tags disponibles (`status`, `uri`, `method`, `outcome`…) permettent ce filtrage. |
 
-Remarque : les valeurs changent à chaque exécution (elles dépendent du nombre d'appels et de la machine).
+Remarque : la mesure a été faite quand l'API s'appelait encore `/mic1/...`. Elle a ensuite été renommée
+en `/api/candidates` et `/api/addresses` à la demande de l'enseignante (les valeurs ne changent pas).
+Les valeurs changent à chaque exécution (elles dépendent du nombre d'appels et de la machine).
 
 
 ## Tests automatiques
