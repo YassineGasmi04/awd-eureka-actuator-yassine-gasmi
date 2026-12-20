@@ -8,6 +8,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
+import com.awd.job.producer.JobProducer;
+import org.springframework.boot.test.mock.mockito.MockBean;
+
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -131,4 +134,6 @@ class JobApiIntegrationTest {
                 .andExpect(jsonPath("$.paths['/api/jobs']").exists())
                 .andExpect(jsonPath("$.paths['/api/categories/{id}/jobs']").exists());
     }
+    @MockBean
+    private JobProducer jobProducer;
 }

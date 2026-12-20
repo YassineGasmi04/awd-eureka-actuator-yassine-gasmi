@@ -13,7 +13,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties = "eureka.client.enabled=false") // pas d'enregistrement Eureka pendant les tests
+@SpringBootTest(properties = {
+        "eureka.client.enabled=false",                        // pas d'enregistrement Eureka pendant les tests
+        "spring.rabbitmq.listener.simple.auto-startup=false"  // pas de connexion RabbitMQ pendant les tests
+})
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class CandidatApiIntegrationTest {
