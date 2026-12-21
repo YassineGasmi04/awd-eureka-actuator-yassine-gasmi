@@ -1,13 +1,12 @@
-# Captures - Atelier RabbitMQ (communication asynchrone Job -> Candidat)
+# Captures - Atelier Keycloak (sécurisation de l'API Gateway)
 
 | Fichier | Ce que la capture montre |
 |---|---|
-| 01-rabbitmq-overview-1-queue-1-consumer.png | Interface RabbitMQ : 1 queue, 1 consommateur (Candidat connecté) |
-| 02-candidat-demarre-connecte-rabbitmq.png | Console Candidat : connexion au broker (CachingConnectionFactory) et démarrage |
-| 03-swagger-post-job-201.png | Création d'un Job via Swagger (POST /api/jobs), réponse 201 |
-| 04-jobqueue-message-consomme.png | jobQueue (durable) : message publié puis consommé aussitôt (Ready = 0, 1 consumer) |
-| 05-jobqueue-candidat-arrete-ready-1.png | Candidat arrêté : le message attend dans jobQueue (Ready = 1, Consumers = 0) |
-| 06-jobqueue-apres-redemarrage-ready-0.png | Candidat redémarré : le message est livré (Ready = 0, Consumers = 1) |
-| 07-candidat-notification-apres-redemarrage.png | Console Candidat : notification reçue au redémarrage |
-| 08-job-console-notification-envoyee.png | Console Job : insert MySQL puis « Notification envoyée à RabbitMQ » |
-| 09-candidat-console-notifications.png | Console Candidat : notification reçue après redémarrage et notification reçue en direct |
+| 01-keycloak-realm-JobBoardKeycloack.png | Realm JobBoardKeycloack créé dans Keycloak (port 8089) |
+| 02-keycloak-client-apiGateway.png | Client apiGateway (OpenID Connect, Home URL http://localhost:9000) |
+| 03-keycloak-users-ahmed-amine.png | Utilisateurs ahmed et amine créés dans le realm |
+| 04-eureka-apigateway-candidat.png | APIGATEWAY (9000) et CANDIDAT (8081) enregistrés dans Eureka |
+| 05-swagger-sans-token-401.png | Appel GET /candidat/api/candidates via la Gateway sans token : 401 Unauthorized |
+| 06-swagger-authorize-keycloak.png | Bouton Authorize de Swagger : token Keycloak obtenu (Authorized) |
+| 07-swagger-avec-token-200.png | Même appel avec "Authorization: Bearer <token>" : 200 OK |
+| 08-jwt-token-role-apiGateway.png | Token décodé sur jwt.io : iss = realm JobBoardKeycloack, resource_access.apiGateway.roles |
